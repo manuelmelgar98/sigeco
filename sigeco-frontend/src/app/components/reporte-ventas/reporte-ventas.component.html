@@ -1,0 +1,25 @@
+<h3>Reporte de ventas mensual</h3>
+<div class="form-inline bg-white p-3 border rounded mb-3">
+  <label class="mr-2">Año</label>
+  <input type="number" class="form-control mr-3" style="width:100px" [(ngModel)]="anio">
+  <label class="mr-2">Mes</label>
+  <select class="form-control mr-3" [(ngModel)]="mes">
+    <option *ngFor="let m of meses; let i = index" [ngValue]="i + 1">{{ m }}</option>
+  </select>
+  <button class="btn btn-primary" (click)="generar()">Generar</button>
+</div>
+
+<div *ngIf="reporte" class="row">
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <small class="text-muted">Pedidos</small><h4>{{ reporte.numeroPedidos }}</h4>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <small class="text-muted">Ventas totales</small><h4>{{ reporte.totalVentas | currency }}</h4>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <small class="text-muted">Ticket promedio</small><h4>{{ reporte.ticketPromedio | currency }}</h4>
+  </div></div></div>
+  <div class="col-12 mt-3 text-muted small">
+    Periodo {{ reporte.periodo }} ({{ reporte.fechaInicio }} - {{ reporte.fechaFin }}) · Folios: {{ reporte.folios.join(', ') }}
+  </div>
+</div>

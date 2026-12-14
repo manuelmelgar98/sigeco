@@ -1,0 +1,25 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>Pedidos</h3>
+  <div>
+    <small class="text-muted mr-3">Actualizado: {{ ultimaActualizacion }}</small>
+    <a class="btn btn-success" routerLink="/pedidos/nuevo">+ Nuevo pedido</a>
+  </div>
+</div>
+
+<table class="table table-sm table-hover bg-white">
+  <thead class="thead-light">
+    <tr><th>Folio</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th class="text-right">Total</th><th></th></tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let p of pedidos">
+      <td><a [routerLink]="['/pedidos', p.id]">{{ p.folio }}</a></td>
+      <td>{{ p.cliente?.nombre }}</td>
+      <td>{{ formatearFecha(p.fecha) }}</td>
+      <td><span class="badge" [ngClass]="claseEstado(p.estado)">{{ p.estado }}</span></td>
+      <td class="text-right">{{ p.total | currency }}</td>
+      <td>
+        <button class="btn btn-link btn-sm text-danger" (click)="cancelar(p)" *ngIf="p.estado != 'CANCELADO'">Cancelar</button>
+      </td>
+    </tr>
+  </tbody>
+</table>

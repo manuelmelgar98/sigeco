@@ -1,0 +1,16 @@
+<h3>Catálogo de productos</h3>
+<table class="table table-sm table-hover bg-white">
+  <thead class="thead-light">
+    <tr><th>Código</th><th>Nombre</th><th>Descripción</th><th class="text-right">Precio</th><th class="text-right">Stock</th><th></th></tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let p of productos">
+      <td>{{ p.codigo }}</td>
+      <td>{{ p.nombre }}</td>
+      <td class="text-muted small">{{ p.descripcion }}</td>
+      <td class="text-right">{{ p.precio | currency }}</td>
+      <td class="text-right">{{ p.stock }}</td>
+      <td><button class="btn btn-link btn-sm text-danger" (click)="eliminar(p)">Baja</button></td>
+    </tr>
+  </tbody>
+</table>

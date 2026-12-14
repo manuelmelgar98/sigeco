@@ -1,0 +1,14 @@
+<nav class="navbar navbar-expand navbar-dark bg-dark mb-4" *ngIf="authService.estaLogueado()">
+  <a class="navbar-brand" routerLink="/pedidos">SIGECO <small>v1.8.3</small></a>
+  <ul class="navbar-nav mr-auto">
+    <li class="nav-item" routerLinkActive="active"><a class="nav-link" routerLink="/pedidos">Pedidos</a></li>
+    <li class="nav-item" routerLinkActive="active"><a class="nav-link" routerLink="/clientes">Clientes</a></li>
+    <li class="nav-item" routerLinkActive="active"><a class="nav-link" routerLink="/productos">Productos</a></li>
+    <li class="nav-item" routerLinkActive="active"><a class="nav-link" routerLink="/reportes">Reportes</a></li>
+  </ul>
+  <span class="navbar-text mr-3">{{ authService.getUsuario() }}</span>
+  <button class="btn btn-outline-light btn-sm" (click)="salir()">Salir</button>
+</nav>
+<div class="container">
+  <router-outlet></router-outlet>
+</div>

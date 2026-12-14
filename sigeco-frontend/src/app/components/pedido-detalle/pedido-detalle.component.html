@@ -1,0 +1,40 @@
+<div *ngIf="pedido">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Pedido {{ pedido.folio }} <span class="badge badge-secondary">{{ pedido.estado }}</span></h3>
+    <a routerLink="/pedidos" class="btn btn-link">&laquo; Regresar</a>
+  </div>
+
+  <div class="bg-white p-3 border rounded mb-3">
+    <p class="mb-1"><strong>Cliente:</strong> {{ pedido.cliente.nombre }} ({{ pedido.cliente.tipo }})</p>
+    <p class="mb-1"><strong>RFC:</strong> {{ pedido.cliente.rfc }}</p>
+    <p class="mb-0"><strong>Fecha:</strong> {{ fecha() }}</p>
+  </div>
+
+  <table class="table table-sm bg-white">
+    <thead class="thead-light"><tr><th>Producto</th><th class="text-right">Cantidad</th><th class="text-right">P. Unitario</th><th class="text-right">Importe</th></tr></thead>
+    <tbody>
+      <tr *ngFor="let d of pedido.detalles">
+        <td>{{ d.producto.nombre }}</td>
+        <td class="text-right">{{ d.cantidad }}</td>
+        <td class="text-right">$ {{ d.precioUnitario }}</td>
+        <td class="text-right">$ {{ d.importe }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="row justify-content-end">
+    <div class="col-md-4">
+      <table class="table table-sm bg-white">
+        <tr><td>Subtotal</td><td class="text-right">$ {{ pedido.subtotal }}</td></tr>
+        <tr><td>IVA</td><td class="text-right">$ {{ pedido.iva }}</td></tr>
+        <tr><td>Descuento</td><td class="text-right">-$ {{ pedido.descuento }}</td></tr>
+        <tr class="font-weight-bold"><td>Total</td><td class="text-right">$ {{ pedido.total }}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-outline-warning" (click)="cambiarEstado('ENVIADO')">Marcar enviado</button>
+    <button class="btn btn-outline-success" (click)="cambiarEstado('ENTREGADO')">Marcar entregado</button>
+  </div>
+</div>

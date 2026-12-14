@@ -1,0 +1,33 @@
+<h3>{{ cliente.id ? 'Editar' : 'Nuevo' }} cliente</h3>
+<form (ngSubmit)="guardar()" class="bg-white p-3 border rounded">
+  <div class="form-group">
+    <label>Nombre / Razón social</label>
+    <input class="form-control" name="nombre" [(ngModel)]="cliente.nombre">
+  </div>
+  <div class="form-row">
+    <div class="form-group col-md-6">
+      <label>RFC</label>
+      <input class="form-control" name="rfc" [(ngModel)]="cliente.rfc">
+    </div>
+    <div class="form-group col-md-6">
+      <label>Tipo</label>
+      <select class="form-control" name="tipo" [(ngModel)]="cliente.tipo">
+        <option value="MENUDEO">MENUDEO</option>
+        <option value="MAYORISTA">MAYORISTA</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group col-md-6">
+      <label>Email</label>
+      <input class="form-control" name="email" [(ngModel)]="cliente.email">
+    </div>
+    <div class="form-group col-md-6">
+      <label>Teléfono</label>
+      <input class="form-control" name="telefono" [(ngModel)]="cliente.telefono">
+    </div>
+  </div>
+  <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+  <button class="btn btn-primary">Guardar</button>
+  <a routerLink="/clientes" class="btn btn-link">Cancelar</a>
+</form>
