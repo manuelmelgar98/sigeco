@@ -10,6 +10,7 @@ import com.andina.sigeco.repository.PedidoRepository;
 import com.andina.sigeco.repository.ProductoRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -45,6 +46,7 @@ public class PedidoService {
         return pedidoRepository.findById(id).get();
     }
 
+    @Transactional
     public Pedido crear(PedidoRequest request) {
         Cliente cliente = clienteRepository.findById(request.getClienteId()).get();
 
