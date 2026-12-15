@@ -4,11 +4,12 @@ import com.andina.sigeco.model.Cliente;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import javax.persistence.TypedQuery;
 import java.util.List;
 
 /**
- * Busqueda "rapida" de clientes.
- * Se hizo con query nativa porque el JPQL era muy lento en Oracle (2019 - jperez)
+ * Busqueda de clientes por nombre o RFC.
+ * Usa JPQL con parametros para evitar inyeccion SQL (SIG-6 / AUD-2026-014).
  */
 public class ClienteRepositoryImpl implements ClienteRepositoryCustom {
 
@@ -16,9 +17,12 @@ public class ClienteRepositoryImpl implements ClienteRepositoryCustom {
     private EntityManager em;
 
     @Override
-    @SuppressWarnings("unchecked")
     public List<Cliente> buscar(String texto) {
-        String sql = "SELECT * FROM cliente WHERE nombre LIKE '%" + texto + "%' OR rfc LIKE '%" + texto + "%'";
-        return em.createNativeQuery(sql, Cliente.class).getResultList();
+        String jpql = "SELECT c FROM Cliente c " +
+                      "WHERE c.nombre LIKE :texto " +
+                      "OR c.rfc LIKE :texto";
+        TypedQuery<Cliente> query = em.createQuery(jpql, Cliente.class);
+        query.setParameter("texto", "%" + texto + "%");
+        return query.getResultList();
     }
 }
