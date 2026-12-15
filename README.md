@@ -1,8 +1,42 @@
 # SIGECO — Sistema de Gestión Comercial
 
+[![CI](https://github.com/manuelmelgar98/sigeco/actions/workflows/ci.yml/badge.svg)](https://github.com/manuelmelgar98/sigeco/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7%20→%203.x-6DB33F)
+![Angular](https://img.shields.io/badge/Angular-14%20→%2018-DD0031)
+
+## 📌 Sobre este proyecto (portafolio)
+
+**SIGECO es una simulación de trabajo real sobre un sistema legacy.** La base de código parte de un estado *heredado* (tag [`v1.8.3-legacy`](https://github.com/manuelmelgar98/sigeco/tree/v1.8.3-legacy)) con **bugs, vulnerabilidades y deuda técnica sembrados a propósito**: inyección SQL, montos con `double`, rangos de fechas mal calculados, pruebas deshabilitadas y dependencias sin soporte.
+
+Mi trabajo consiste en operar como desarrollador full stack de un equipo con Scrum:
+
+- Tomar tickets de un backlog en **Jira** (bugs reportados por "usuarios", historias de negocio y migraciones técnicas) organizados en sprints
+- **Reproducir y diagnosticar** cada problema, documentar la causa raíz y corregirlo con pruebas que lo demuestren
+- **Migrar** el stack a versiones con soporte: Spring Boot 2.7 → 3.x, Java 11 → 21, Angular 14 → 18, springfox → springdoc, jjwt 0.9 → 0.12
+- Entregar cada cambio por **Pull Request** con la CI en verde (GitHub Actions)
+
+> *English:* SIGECO is a hands-on simulation of maintaining a legacy enterprise app (Spring Boot + Angular). The starting code intentionally contains bugs, security flaws and outdated dependencies; this repo documents how I diagnose, fix, test and modernize it ticket by ticket, through pull requests and CI.
+
+### Progreso
+
+**Sprint 1 — Cierre de diciembre** (14 al 28 de diciembre de 2026)
+
+| Ticket | Tipo | Descripción | Estado | PR |
+|---|---|---|---|---|
+| SIG-26 | Migración | commons-lang 2.6 → commons-lang3 | ⏳ Pendiente | — |
+| SIG-6 | Bug · Seguridad | Inyección SQL en la búsqueda de clientes | ⏳ Pendiente | — |
+| SIG-4 | Bug | Error 500 al crear pedido que, aun así, se guarda (pedidos duplicados) | ⏳ Pendiente | — |
+| SIG-5 | Bug | El reporte mensual excluye las ventas del último día del mes | ⏳ Pendiente | — |
+| SIG-23 | Calidad | Pruebas unitarias de `PedidoService` y cobertura con JaCoCo | ⏳ Pendiente | — |
+
+**Backlog completo:** 13 bugs, 7 funcionalidades y 11 tareas de modernización. Las reglas de negocio de referencia están en [`docs/REGLAS_NEGOCIO.md`](docs/REGLAS_NEGOCIO.md).
+
+---
+
 **Distribuidora Andina S.A. de C.V.** · Área de Sistemas · Equipo *Ventas & Operaciones*
 
-> Empresa ficticia. Este repositorio es un entorno de práctica que simula un sistema legacy en producción.
+> Empresa ficticia. Lo que sigue es el README "interno" del sistema, tal como lo recibe un desarrollador nuevo.
 
 SIGECO es el sistema interno con el que los vendedores capturan pedidos de tiendas de abarrotes y mayoristas, administran el catálogo y generan el reporte de ventas mensual que usa Dirección Comercial para el cierre.
 
