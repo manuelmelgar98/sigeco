@@ -3,6 +3,7 @@ package com.andina.sigeco.service;
 import com.andina.sigeco.dto.PedidoRequest;
 import com.andina.sigeco.model.Cliente;
 import com.andina.sigeco.model.Pedido;
+import com.andina.sigeco.model.PedidoDetalle;
 import com.andina.sigeco.model.Producto;
 import com.andina.sigeco.repository.ClienteRepository;
 import com.andina.sigeco.repository.PedidoRepository;
@@ -11,16 +12,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -166,26 +173,199 @@ class PedidoServiceTest {
         assertThat(pedido.getFolio()).isEqualTo("PED-000042");
     }
 
+    // ===== crear(): casos de error =====
+
+    @Test
+    void crear_clienteInexistente_lanzaExcepcionYNoGuarda() {
+        when(clienteRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> pedidoService.crear(request(99L, item(10L, 1))))
+                .isInstanceOf(RuntimeException.class);
+
+        verify(productoRepository, never()).save(any());
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_productoInexistente_lanzaExcepcionYNoGuardaElPedido() {
+        cliente(1L, "MENUDEO");
+        when(productoRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(99L, 1))))
+                .isInstanceOf(RuntimeException.class);
+
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    @Disabled("Ver SIG-4")
+    void crear_clienteSinEmail_guardaElPedidoSinError() {
+        // Se usa el NotificacionService real: con el mock no se reproduce el NPE
+        pedidoService = new PedidoService(pedidoRepository, clienteRepository,
+                productoRepository, new NotificacionService());
+        Cliente sinEmail = cliente(1L, "MENUDEO");
+        sinEmail.setEmail(null);
+        producto(10L, 30.0, 10);
+        guardarDevuelveElPedido();
+
+        Pedido pedido = pedidoService.crear(request(1L, item(10L, 3)));
+
+        assertThat(pedido.getEstado()).isEqualTo("NUEVO");
+        verify(pedidoRepository).save(any(Pedido.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -2})
+    @Disabled("Ver SIG-10")
+    void crear_cantidadCeroONegativa_lanzaExcepcionYNoCambiaStock(int cantidad) {
+        // lenient: la validacion corregida puede ocurrir antes de consultar cliente o producto
+        lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto arroz = nuevoProducto(10L, 30.0, 10);
+        lenient().when(productoRepository.findById(10L)).thenReturn(Optional.of(arroz));
+
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, cantidad))))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(arroz.getStock()).isEqualTo(10);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    @Disabled("Ver SIG-8")
+    void crear_cantidadMayorAlStock_lanzaExcepcionYNoCambiaStock() {
+        lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto arroz = nuevoProducto(10L, 30.0, 2);
+        lenient().when(productoRepository.findById(10L)).thenReturn(Optional.of(arroz));
+
+        // RN-04: no se vende mas de lo que hay en existencia
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, 5))))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(arroz.getStock()).isEqualTo(2);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    // ===== listar(), obtener() =====
+
+    @Test
+    void listar_ordenaPorFechaDescendente() {
+        pedidoService.listar();
+
+        verify(pedidoRepository).findAll(Sort.by(Sort.Direction.DESC, "fecha"));
+    }
+
+    @Test
+    void obtener_pedidoInexistente_lanzaExcepcion() {
+        when(pedidoRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> pedidoService.obtener(99L))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    // ===== cancelar(), cambiarEstado() (RN-04, RN-05) =====
+
+    @Test
+    void cancelar_pedidoNuevo_quedaCancelado() {
+        Pedido pedido = pedidoExistente(5L, "NUEVO");
+        guardarDevuelveElPedido();
+
+        Pedido cancelado = pedidoService.cancelar(5L);
+
+        assertThat(cancelado.getEstado()).isEqualTo("CANCELADO");
+        verify(pedidoRepository).save(pedido);
+    }
+
+    @Test
+    @Disabled("Ver SIG-9")
+    void cancelar_regresaLaMercanciaAlInventario() {
+        Pedido pedido = pedidoExistente(5L, "NUEVO");
+        Producto arroz = nuevoProducto(10L, 30.0, 7);
+        PedidoDetalle detalle = new PedidoDetalle();
+        detalle.setPedido(pedido);
+        detalle.setProducto(arroz);
+        detalle.setCantidad(3);
+        pedido.getDetalles().add(detalle);
+        guardarDevuelveElPedido();
+
+        pedidoService.cancelar(5L);
+
+        // RN-04: cancelar restaura el stock (7 + 3)
+        assertThat(arroz.getStock()).isEqualTo(10);
+    }
+
+    @Test
+    void cambiarEstado_nuevoAEnviado_actualizaElEstado() {
+        pedidoExistente(5L, "NUEVO");
+        guardarDevuelveElPedido();
+
+        Pedido pedido = pedidoService.cambiarEstado(5L, "ENVIADO");
+
+        assertThat(pedido.getEstado()).isEqualTo("ENVIADO");
+    }
+
+    @Test
+    @Disabled("Ver SIG-51")
+    void cancelar_pedidoEntregado_lanzaExcepcionYNoCambiaEstado() {
+        Pedido pedido = pedidoExistente(5L, "ENTREGADO");
+
+        assertThatThrownBy(() -> pedidoService.cancelar(5L))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(pedido.getEstado()).isEqualTo("ENTREGADO");
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    @Disabled("Ver SIG-51")
+    void cambiarEstado_pedidoCancelado_lanzaExcepcionYNoCambiaEstado() {
+        Pedido pedido = pedidoExistente(5L, "CANCELADO");
+
+        assertThatThrownBy(() -> pedidoService.cambiarEstado(5L, "NUEVO"))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(pedido.getEstado()).isEqualTo("CANCELADO");
+        verify(pedidoRepository, never()).save(any());
+    }
+
     // ===== Auxiliares =====
 
-    private Cliente cliente(Long id, String tipo) {
+    private Cliente nuevoCliente(Long id, String tipo) {
         Cliente c = new Cliente();
         c.setId(id);
         c.setNombre("Cliente " + id);
         c.setTipo(tipo);
         c.setEmail("cliente" + id + "@example.com");
+        return c;
+    }
+
+    private Cliente cliente(Long id, String tipo) {
+        Cliente c = nuevoCliente(id, tipo);
         when(clienteRepository.findById(id)).thenReturn(Optional.of(c));
         return c;
     }
 
-    private Producto producto(Long id, double precio, int stock) {
+    private Producto nuevoProducto(Long id, double precio, int stock) {
         Producto p = new Producto();
         p.setId(id);
         p.setNombre("Producto " + id);
         p.setPrecio(precio);
         p.setStock(stock);
         p.setActivo(true);
+        return p;
+    }
+
+    private Producto producto(Long id, double precio, int stock) {
+        Producto p = nuevoProducto(id, precio, stock);
         when(productoRepository.findById(id)).thenReturn(Optional.of(p));
+        return p;
+    }
+
+    private Pedido pedidoExistente(Long id, String estado) {
+        Pedido p = new Pedido();
+        p.setId(id);
+        p.setFolio("PED-" + String.format("%06d", id));
+        p.setEstado(estado);
+        when(pedidoRepository.findById(id)).thenReturn(Optional.of(p));
         return p;
     }
 
