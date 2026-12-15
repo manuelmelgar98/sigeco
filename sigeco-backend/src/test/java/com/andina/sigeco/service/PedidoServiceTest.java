@@ -198,7 +198,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-4")
     void crear_clienteSinEmail_guardaElPedidoSinError() {
         // Se usa el NotificacionService real: con el mock no se reproduce el NPE
         pedidoService = new PedidoService(pedidoRepository, clienteRepository,
