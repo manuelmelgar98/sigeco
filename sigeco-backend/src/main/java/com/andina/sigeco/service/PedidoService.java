@@ -8,7 +8,6 @@ import com.andina.sigeco.model.Producto;
 import com.andina.sigeco.repository.ClienteRepository;
 import com.andina.sigeco.repository.PedidoRepository;
 import com.andina.sigeco.repository.ProductoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
@@ -22,17 +21,21 @@ public class PedidoService {
     public static final double DESCUENTO_MAYORISTA = 0.10;
     public static final double MONTO_MINIMO_DESCUENTO = 5000;
 
-    @Autowired
-    private PedidoRepository pedidoRepository;
+    private final PedidoRepository pedidoRepository;
+    private final ClienteRepository clienteRepository;
+    private final ProductoRepository productoRepository;
+    private final NotificacionService notificacionService;
 
-    @Autowired
-    private ClienteRepository clienteRepository;
-
-    @Autowired
-    private ProductoRepository productoRepository;
-
-    @Autowired
-    private NotificacionService notificacionService;
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            ClienteRepository clienteRepository,
+            ProductoRepository productoRepository,
+            NotificacionService notificacionService) {
+        this.pedidoRepository = pedidoRepository;
+        this.clienteRepository = clienteRepository;
+        this.productoRepository = productoRepository;
+        this.notificacionService = notificacionService;
+    }
 
     public List<Pedido> listar() {
         return pedidoRepository.findAll(Sort.by(Sort.Direction.DESC, "fecha"));
