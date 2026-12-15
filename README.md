@@ -20,7 +20,7 @@ Mi trabajo consiste en operar como desarrollador full stack de un equipo con Scr
 
 ### Progreso
 
-**Sprint 1 — Cierre de diciembre** (14 al 28 de diciembre de 2026)
+**Sprint 1 — Cierre de diciembre** (15 al 28 de diciembre de 2026)
 
 | Ticket | Tipo | Descripción | Estado | PR |
 |---|---|---|---|---|
