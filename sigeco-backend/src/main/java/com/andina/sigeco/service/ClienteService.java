@@ -2,12 +2,12 @@ package com.andina.sigeco.service;
 
 import com.andina.sigeco.model.Cliente;
 import com.andina.sigeco.repository.ClienteRepository;
-import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Date;
 import java.util.List;
@@ -23,7 +23,7 @@ public class ClienteService {
     }
 
     public List<Cliente> buscar(String texto) {
-        if (StringUtils.isBlank(texto)) {
+        if (!StringUtils.hasText(texto)) {
             return clienteRepository.findAll();
         }
         return clienteRepository.buscar(texto);
@@ -34,7 +34,8 @@ public class ClienteService {
     }
 
     public Cliente guardar(Cliente cliente) {
-        cliente.setRfc(StringUtils.upperCase(cliente.getRfc()));
+        String rfc = cliente.getRfc();
+        cliente.setRfc(rfc == null ? null : rfc.toUpperCase());
         if (cliente.getId() == null) {
             cliente.setFechaAlta(new Date());
             cliente.setActivo(true);
