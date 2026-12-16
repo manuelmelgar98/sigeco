@@ -2,6 +2,7 @@ package com.andina.sigeco.service;
 
 import com.andina.sigeco.dto.PedidoRequest;
 import com.andina.sigeco.exception.EstadoDesconocidoException;
+import com.andina.sigeco.exception.PedidoInvalidoException;
 import com.andina.sigeco.exception.TransicionInvalidaException;
 import com.andina.sigeco.model.Cliente;
 import com.andina.sigeco.model.Pedido;
@@ -268,7 +269,6 @@ class PedidoServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, -2})
-    @Disabled("Ver SIG-10")
     void crear_cantidadCeroONegativa_lanzaExcepcionYNoCambiaStock(int cantidad) {
         // lenient: la validacion corregida puede ocurrir antes de consultar cliente o producto
         lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
@@ -276,9 +276,63 @@ class PedidoServiceTest {
         lenient().when(productoRepository.findById(10L)).thenReturn(Optional.of(arroz));
 
         assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, cantidad))))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(PedidoInvalidoException.class)
+                .hasMessage("La cantidad debe ser al menos 1.");
 
         assertThat(arroz.getStock()).isEqualTo(10);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_cantidadInvalidaEnLaSegundaPartida_noTocaElInventarioDeLaPrimera() {
+        lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto arroz = nuevoProducto(10L, 30.0, 10);
+        lenient().when(productoRepository.findById(10L)).thenReturn(Optional.of(arroz));
+
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, 3), item(11L, -1))))
+                .isInstanceOf(PedidoInvalidoException.class);
+
+        // Se valida todo el pedido antes de descontar cualquier partida
+        assertThat(arroz.getStock()).isEqualTo(10);
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_sinCliente_lanzaPedidoInvalidoSinConsultarNada() {
+        assertThatThrownBy(() -> pedidoService.crear(request(null, item(10L, 1))))
+                .isInstanceOf(PedidoInvalidoException.class)
+                .hasMessage("Selecciona un cliente.");
+
+        verify(clienteRepository, never()).findById(any());
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_sinPartidas_lanzaPedidoInvalido() {
+        PedidoRequest sinPartidas = request(1L);
+        PedidoRequest partidasNulas = request(1L);
+        partidasNulas.setItems(null);
+
+        for (PedidoRequest r : List.of(sinPartidas, partidasNulas)) {
+            assertThatThrownBy(() -> pedidoService.crear(r))
+                    .isInstanceOf(PedidoInvalidoException.class)
+                    .hasMessage("Agrega al menos un producto.");
+        }
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_partidaSinProductoOSinCantidad_lanzaPedidoInvalido() {
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(null, 1))))
+                .isInstanceOf(PedidoInvalidoException.class)
+                .hasMessage("Selecciona un producto.");
+
+        PedidoRequest.ItemRequest sinCantidad = item(10L, 1);
+        sinCantidad.setCantidad(null);
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, sinCantidad)))
+                .isInstanceOf(PedidoInvalidoException.class)
+                .hasMessage("La cantidad debe ser al menos 1.");
+
         verify(pedidoRepository, never()).save(any());
     }
 
