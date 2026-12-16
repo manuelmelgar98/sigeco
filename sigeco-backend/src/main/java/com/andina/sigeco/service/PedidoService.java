@@ -75,15 +75,15 @@ public class PedidoService {
             subtotal += detalle.getImporte();
         }
 
-        double iva = subtotal * IVA;
-        double total = subtotal + iva;
+        // RN-03: 10 % a mayoristas cuando el subtotal (antes de IVA) es mayor a $5,000.00
         double descuento = 0;
-
-        // Regla de negocio: descuento a mayoristas en compras grandes
-        if ("MAYORISTA".equals(cliente.getTipo()) && total > MONTO_MINIMO_DESCUENTO) {
-            descuento = total * DESCUENTO_MAYORISTA;
-            total = total - descuento;
+        if ("MAYORISTA".equals(cliente.getTipo()) && subtotal > MONTO_MINIMO_DESCUENTO) {
+            descuento = subtotal * DESCUENTO_MAYORISTA;
         }
+        // RN-02: IVA sobre (subtotal - descuento). Mismo orden de operaciones que la pantalla de captura,
+        // para que el total que ve el vendedor sea igual al que se guarda.
+        double iva = (subtotal - descuento) * IVA;
+        double total = subtotal - descuento + iva;
 
         pedido.setSubtotal(subtotal);
         pedido.setIva(iva);

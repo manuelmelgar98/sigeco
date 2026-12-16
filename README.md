@@ -30,7 +30,7 @@ Mi trabajo consiste en operar como desarrollador full stack de un equipo con Scr
 | SIG-4 | Bug | Error 500 al crear pedido que, aun así, se guarda (pedidos duplicados): email opcional y `crear()` transaccional | ✅ Listo | [#4](https://github.com/manuelmelgar98/sigeco/pull/4) |
 | SIG-5 | Bug | El reporte mensual excluía las ventas del último día del mes | ✅ Listo | [#5](https://github.com/manuelmelgar98/sigeco/pull/5) |
 | SIG-24 | Seguridad | Quitar secretos del código: llave JWT y password de BD por variables de entorno, usuarios con BCrypt | ✅ Listo | [#7](https://github.com/manuelmelgar98/sigeco/pull/7) |
-| SIG-7 | Bug | Descuento de mayorista aplicado a pedidos que no califican | ⏳ Pendiente | — |
+| SIG-7 | Bug | Descuento de mayorista calculado sobre el total con IVA: ahora sobre el subtotal, con el IVA después | ✅ Listo | [#8](https://github.com/manuelmelgar98/sigeco/pull/8) |
 
 **Backlog completo:** 13 bugs, 7 funcionalidades y 11 tareas de modernización. Las reglas de negocio de referencia están en [`docs/REGLAS_NEGOCIO.md`](docs/REGLAS_NEGOCIO.md).
 
