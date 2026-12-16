@@ -24,11 +24,13 @@ Mi trabajo consiste en operar como desarrollador full stack de un equipo con Scr
 
 | Ticket | Tipo | Descripción | Estado | PR |
 |---|---|---|---|---|
-| SIG-26 | Migración | commons-lang 2.6 → commons-lang3 | ⏳ Pendiente | — |
-| SIG-6 | Bug · Seguridad | Inyección SQL en la búsqueda de clientes | ⏳ Pendiente | — |
-| SIG-4 | Bug | Error 500 al crear pedido que, aun así, se guarda (pedidos duplicados) | ⏳ Pendiente | — |
-| SIG-5 | Bug | El reporte mensual excluye las ventas del último día del mes | ⏳ Pendiente | — |
-| SIG-23 | Calidad | Pruebas unitarias de `PedidoService` y cobertura con JaCoCo | ⏳ Pendiente | — |
+| SIG-26 | Migración | Eliminar commons-lang 2.6 (sin soporte) y usar `StringUtils` de Spring | ✅ Listo | [#1](https://github.com/manuelmelgar98/sigeco/pull/1) |
+| SIG-6 | Bug · Seguridad | Inyección SQL en la búsqueda de clientes: consulta JPQL parametrizada | ✅ Listo | [#2](https://github.com/manuelmelgar98/sigeco/pull/2) |
+| SIG-23 | Calidad | Pruebas unitarias de `PedidoService` y JaCoCo: cobertura de 12.5 % a 100 % | ✅ Listo | [#3](https://github.com/manuelmelgar98/sigeco/pull/3) |
+| SIG-4 | Bug | Error 500 al crear pedido que, aun así, se guarda (pedidos duplicados): email opcional y `crear()` transaccional | ✅ Listo | [#4](https://github.com/manuelmelgar98/sigeco/pull/4) |
+| SIG-5 | Bug | El reporte mensual excluía las ventas del último día del mes | ✅ Listo | [#5](https://github.com/manuelmelgar98/sigeco/pull/5) |
+| SIG-24 | Seguridad | Quitar secretos y credenciales del código fuente | ⏳ Pendiente | — |
+| SIG-7 | Bug | Descuento de mayorista aplicado a pedidos que no califican | ⏳ Pendiente | — |
 
 **Backlog completo:** 13 bugs, 7 funcionalidades y 11 tareas de modernización. Las reglas de negocio de referencia están en [`docs/REGLAS_NEGOCIO.md`](docs/REGLAS_NEGOCIO.md).
 
