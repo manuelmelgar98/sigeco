@@ -1,11 +1,12 @@
 <h3>Nuevo pedido</h3>
-<form [formGroup]="form" (ngSubmit)="guardar()" class="bg-white p-3 border rounded">
+<form [formGroup]="form" (ngSubmit)="guardar()" class="bg-white p-3 border rounded" novalidate>
   <div class="form-group">
     <label>Cliente</label>
-    <select class="form-control" formControlName="clienteId">
+    <select class="form-control" formControlName="clienteId" [class.is-invalid]="mostrarError(form.get('clienteId'))">
       <option [ngValue]="null">-- Seleccione --</option>
       <option *ngFor="let c of clientes" [ngValue]="c.id">{{ c.nombre }} ({{ c.tipo }})</option>
     </select>
+    <div class="invalid-feedback">Selecciona un cliente.</div>
   </div>
 
   <table class="table table-sm">
@@ -13,18 +14,24 @@
     <tbody formArrayName="items">
       <tr *ngFor="let item of items.controls; let i = index" [formGroupName]="i">
         <td>
-          <select class="form-control form-control-sm" formControlName="productoId">
+          <select class="form-control form-control-sm" formControlName="productoId" [class.is-invalid]="mostrarError(item.get('productoId'))">
             <option [ngValue]="null">-- Producto --</option>
             <option *ngFor="let p of productos" [ngValue]="p.id">{{ p.codigo }} - {{ p.nombre }} (stock: {{ p.stock }})</option>
           </select>
+          <div class="invalid-feedback">Selecciona un producto.</div>
         </td>
-        <td><input type="number" class="form-control form-control-sm" formControlName="cantidad"></td>
+        <td>
+          <input type="number" min="1" step="1" class="form-control form-control-sm" formControlName="cantidad" [class.is-invalid]="mostrarError(item.get('cantidad'))">
+          <div class="invalid-feedback" *ngIf="item.get('cantidad')?.hasError('required')">Captura la cantidad.</div>
+          <div class="invalid-feedback" *ngIf="item.get('cantidad')?.hasError('min')">La cantidad debe ser al menos 1.</div>
+        </td>
         <td class="text-right">{{ precio(item.value.productoId) | currency }}</td>
         <td class="text-right">{{ precio(item.value.productoId) * item.value.cantidad | currency }}</td>
         <td><button type="button" class="btn btn-link btn-sm text-danger" (click)="quitarItem(i)">x</button></td>
       </tr>
     </tbody>
   </table>
+  <div class="text-danger small mb-2" *ngIf="items.length === 0">Agrega al menos un producto.</div>
   <button type="button" class="btn btn-outline-primary btn-sm mb-3" (click)="agregarItem()">+ Agregar producto</button>
 
   <div class="row justify-content-end">
@@ -38,7 +45,12 @@
     </div>
   </div>
 
-  <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
-  <button class="btn btn-primary" [disabled]="guardando">Guardar pedido</button>
+  <div class="alert alert-danger" *ngIf="error">
+    {{ error }}
+    <ul class="mb-0" *ngIf="erroresServidor.length">
+      <li *ngFor="let e of erroresServidor">{{ e }}</li>
+    </ul>
+  </div>
+  <button class="btn btn-primary" [disabled]="form.invalid || guardando">Guardar pedido</button>
   <a routerLink="/pedidos" class="btn btn-link">Cancelar</a>
 </form>

@@ -2,6 +2,7 @@ package com.andina.sigeco.service;
 
 import com.andina.sigeco.dto.PedidoRequest;
 import com.andina.sigeco.exception.EstadoDesconocidoException;
+import com.andina.sigeco.exception.PedidoInvalidoException;
 import com.andina.sigeco.exception.TransicionInvalidaException;
 import com.andina.sigeco.model.Cliente;
 import com.andina.sigeco.model.Pedido;
@@ -62,6 +63,7 @@ public class PedidoService {
 
     @Transactional
     public Pedido crear(PedidoRequest request) {
+        validarRequest(request);
         Cliente cliente = clienteRepository.findById(request.getClienteId()).get();
 
         Pedido pedido = new Pedido();
@@ -139,6 +141,27 @@ public class PedidoService {
         }
         pedido.setEstado(CANCELADO);
         return pedidoRepository.save(pedido);
+    }
+
+    /**
+     * SIG-10: el controller ya valida con Bean Validation (400 por campo). Esta revisión protege el inventario
+     * si crear() se llama por otro camino: una cantidad negativa sumaría stock.
+     */
+    private void validarRequest(PedidoRequest request) {
+        if (request.getClienteId() == null) {
+            throw new PedidoInvalidoException("Selecciona un cliente.");
+        }
+        if (request.getItems() == null || request.getItems().isEmpty()) {
+            throw new PedidoInvalidoException("Agrega al menos un producto.");
+        }
+        for (PedidoRequest.ItemRequest item : request.getItems()) {
+            if (item.getProductoId() == null) {
+                throw new PedidoInvalidoException("Selecciona un producto.");
+            }
+            if (item.getCantidad() == null || item.getCantidad() < 1) {
+                throw new PedidoInvalidoException("La cantidad debe ser al menos 1.");
+            }
+        }
     }
 
     /** RN-05: solo se permiten las transiciones de {@link #TRANSICIONES}. */
