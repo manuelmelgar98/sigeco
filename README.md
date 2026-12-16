@@ -29,7 +29,7 @@ Mi trabajo consiste en operar como desarrollador full stack de un equipo con Scr
 | SIG-23 | Calidad | Pruebas unitarias de `PedidoService` y JaCoCo: cobertura de 12.5 % a 100 % | ✅ Listo | [#3](https://github.com/manuelmelgar98/sigeco/pull/3) |
 | SIG-4 | Bug | Error 500 al crear pedido que, aun así, se guarda (pedidos duplicados): email opcional y `crear()` transaccional | ✅ Listo | [#4](https://github.com/manuelmelgar98/sigeco/pull/4) |
 | SIG-5 | Bug | El reporte mensual excluía las ventas del último día del mes | ✅ Listo | [#5](https://github.com/manuelmelgar98/sigeco/pull/5) |
-| SIG-24 | Seguridad | Quitar secretos y credenciales del código fuente | ⏳ Pendiente | — |
+| SIG-24 | Seguridad | Quitar secretos del código: llave JWT y password de BD por variables de entorno, usuarios con BCrypt | ✅ Listo | [#7](https://github.com/manuelmelgar98/sigeco/pull/7) |
 | SIG-7 | Bug | Descuento de mayorista aplicado a pedidos que no califican | ⏳ Pendiente | — |
 
 **Backlog completo:** 13 bugs, 7 funcionalidades y 11 tareas de modernización. Las reglas de negocio de referencia están en [`docs/REGLAS_NEGOCIO.md`](docs/REGLAS_NEGOCIO.md).
@@ -83,13 +83,32 @@ sigeco/
 - No necesitas Maven instalado: usa el wrapper `mvnw`.
 
 ### Backend
+Para desarrollo, arranca con el perfil `local`, que trae valores de desarrollo para todo lo que necesita:
 ```powershell
 cd sigeco-backend
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 - API: http://localhost:8080/api
 - Swagger: http://localhost:8080/swagger-ui.html
-- Consola H2: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:sigecodb`, usuario `sa`, password en `application.properties`)
+- Consola H2: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:sigecodb`, usuario `sa`; con el perfil `local` el password va vacío, salvo que definas `SIGECO_DB_PASSWORD`)
+
+#### Variables de entorno
+Los secretos no están en el código: se leen de variables de entorno. Fuera del perfil `local`, la aplicación **no arranca** si falta `SIGECO_JWT_SECRET`.
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `SIGECO_JWT_SECRET` | Sí | Llave para firmar los tokens JWT (HS256). Mínimo 32 caracteres. |
+| `SIGECO_DB_PASSWORD` | Sí | Password de la base de datos. |
+| `SIGECO_JWT_EXPIRACION_MINUTOS` | No | Duración del token en minutos (30 por defecto). |
+
+La plantilla está en [`sigeco-backend/.env.example`](sigeco-backend/.env.example). Para arrancar sin el perfil `local`, define las variables en la misma terminal:
+```powershell
+cd sigeco-backend
+$env:SIGECO_JWT_SECRET = "<una llave aleatoria de al menos 32 caracteres>"
+$env:SIGECO_DB_PASSWORD = "<password de la BD>"
+.\mvnw.cmd spring-boot:run
+```
+Para generar una llave aleatoria: `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))`. Si copias `.env.example` a `.env` para guardar tus valores, ese archivo está en `.gitignore` y no se sube al repositorio.
 
 La BD es en memoria: **cada reinicio recarga `data.sql`** y pierdes lo que hayas capturado.
 
@@ -107,7 +126,7 @@ Abre http://localhost:4200
 | admin | admin123 | ADMIN |
 | vendedor | vendedor123 | VENDEDOR |
 
-El token JWT dura 30 minutos.
+Las contraseñas se guardan cifradas con BCrypt. El token JWT dura 30 minutos por defecto (`SIGECO_JWT_EXPIRACION_MINUTOS`).
 
 ## Datos de prueba relevantes
 - 25 clientes; 6 son `MAYORISTA`. El cliente **#7 "Abarrotes La Esperanza"** y el **#16 "Miscelánea Lupita"** no tienen email.
