@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -105,7 +106,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-7")
     void crear_mayoristaSobreUmbral_descuentoSobreSubtotalEIvaDespuesDelDescuento() {
         cliente(1L, "MAYORISTA");
         producto(10L, 1000.0, 50);
@@ -119,7 +119,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-7")
     void crear_mayoristaConSubtotalBajoUmbralPeroTotalConIvaSobreUmbral_sinDescuento() {
         cliente(1L, "MAYORISTA");
         producto(10L, 100.0, 50);
@@ -131,6 +130,57 @@ class PedidoServiceTest {
         assertThat(pedido.getSubtotal()).isCloseTo(4500.0, within(TOLERANCIA));
         assertThat(pedido.getDescuento()).isCloseTo(0.0, within(TOLERANCIA));
         assertThat(pedido.getTotal()).isCloseTo(5220.0, within(TOLERANCIA));
+    }
+
+    @Test
+    void crear_mayoristaConSubtotalExactamenteEnElUmbral_sinDescuento() {
+        cliente(1L, "MAYORISTA");
+        producto(10L, 500.0, 50);
+        guardarDevuelveElPedido();
+
+        Pedido pedido = pedidoService.crear(request(1L, item(10L, 10)));
+
+        // RN-03 pide subtotal MAYOR a 5000: en 5000.00 exactos no aplica
+        assertThat(pedido.getSubtotal()).isCloseTo(5000.0, within(TOLERANCIA));
+        assertThat(pedido.getDescuento()).isCloseTo(0.0, within(TOLERANCIA));
+        assertThat(pedido.getIva()).isCloseTo(800.0, within(TOLERANCIA));
+        assertThat(pedido.getTotal()).isCloseTo(5800.0, within(TOLERANCIA));
+    }
+
+    @Test
+    void crear_menudeoSobreUmbral_nuncaTieneDescuento() {
+        cliente(1L, "MENUDEO");
+        producto(10L, 1000.0, 50);
+        guardarDevuelveElPedido();
+
+        Pedido pedido = pedidoService.crear(request(1L, item(10L, 6)));
+
+        assertThat(pedido.getDescuento()).isCloseTo(0.0, within(TOLERANCIA));
+        assertThat(pedido.getIva()).isCloseTo(960.0, within(TOLERANCIA));
+        assertThat(pedido.getTotal()).isCloseTo(6960.0, within(TOLERANCIA));
+    }
+
+    /** Pedidos reportados por Contabilidad en SIG-7, con los montos correctos según RN-02 y RN-03. */
+    @ParameterizedTest(name = "{0}: subtotal {1}")
+    @CsvSource({
+            // folio,     precio, cantidad, subtotal, descuento, iva,    total
+            "PED-000005,  28.90,  150,      4335.00,  0.00,      693.60, 5028.60",
+            "PED-000007,  42.50,  128,      5440.00,  544.00,    783.36, 5679.36",
+            "PED-000002,  52.90,  100,      5290.00,  529.00,    761.76, 5522.76"
+    })
+    void crear_pedidosReportadosEnSig7_calculanSegunRn02YRn03(String folio, double precio, int cantidad,
+                                                             double subtotal, double descuento,
+                                                             double iva, double total) {
+        cliente(1L, "MAYORISTA");
+        producto(10L, precio, 500);
+        guardarDevuelveElPedido();
+
+        Pedido pedido = pedidoService.crear(request(1L, item(10L, cantidad)));
+
+        assertThat(pedido.getSubtotal()).isCloseTo(subtotal, within(TOLERANCIA));
+        assertThat(pedido.getDescuento()).isCloseTo(descuento, within(TOLERANCIA));
+        assertThat(pedido.getIva()).isCloseTo(iva, within(TOLERANCIA));
+        assertThat(pedido.getTotal()).isCloseTo(total, within(TOLERANCIA));
     }
 
     @Test
