@@ -6,6 +6,8 @@
   </div>
 </div>
 
+<div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
 <table class="table table-sm table-hover bg-white">
   <thead class="thead-light">
     <tr><th>Folio</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th class="text-right">Total</th><th></th></tr>
@@ -18,7 +20,7 @@
       <td><span class="badge" [ngClass]="claseEstado(p.estado)">{{ p.estado }}</span></td>
       <td class="text-right">{{ p.total | currency }}</td>
       <td>
-        <button class="btn btn-link btn-sm text-danger" (click)="cancelar(p)" *ngIf="p.estado != 'CANCELADO'">Cancelar</button>
+        <button class="btn btn-link btn-sm text-danger" (click)="cancelar(p)" *ngIf="puedeCancelar(p)">Cancelar</button>
       </td>
     </tr>
   </tbody>

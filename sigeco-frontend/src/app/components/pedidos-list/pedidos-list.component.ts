@@ -3,6 +3,7 @@ import { interval } from 'rxjs';
 import * as moment from 'moment';
 import { PedidoService } from '../../services/pedido.service';
 import { Pedido } from '../../models/models';
+import { mensajeDeError, puedeCambiarA } from '../../models/estados-pedido';
 
 @Component({
   selector: 'app-pedidos-list',
@@ -12,6 +13,7 @@ export class PedidosListComponent implements OnInit {
 
   pedidos: Pedido[] = [];
   ultimaActualizacion = '';
+  error = '';
 
   constructor(private pedidoService: PedidoService) { }
 
@@ -32,9 +34,19 @@ export class PedidosListComponent implements OnInit {
     return moment(fecha).format('DD/MM/YYYY HH:mm');
   }
 
+  puedeCancelar(p: Pedido): boolean {
+    return puedeCambiarA(p.estado, 'CANCELADO');
+  }
+
   cancelar(p: Pedido) {
     if (confirm('¿Cancelar el pedido ' + p.folio + '?')) {
-      this.pedidoService.cancelar(p.id).subscribe(() => this.cargar());
+      this.error = '';
+      this.pedidoService.cancelar(p.id).subscribe(
+        () => this.cargar(),
+        err => {
+          this.error = mensajeDeError(err, 'No se pudo cancelar el pedido ' + p.folio + '.');
+          this.cargar();
+        });
     }
   }
 

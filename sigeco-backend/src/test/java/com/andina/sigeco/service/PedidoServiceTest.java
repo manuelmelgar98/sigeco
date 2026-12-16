@@ -1,6 +1,8 @@
 package com.andina.sigeco.service;
 
 import com.andina.sigeco.dto.PedidoRequest;
+import com.andina.sigeco.exception.EstadoDesconocidoException;
+import com.andina.sigeco.exception.TransicionInvalidaException;
 import com.andina.sigeco.model.Cliente;
 import com.andina.sigeco.model.Pedido;
 import com.andina.sigeco.model.PedidoDetalle;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -325,7 +328,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-9")
     void cancelar_regresaLaMercanciaAlInventario() {
         Pedido pedido = pedidoExistente(5L, "NUEVO");
         Producto arroz = nuevoProducto(10L, 30.0, 7);
@@ -353,7 +355,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-51")
     void cancelar_pedidoEntregado_lanzaExcepcionYNoCambiaEstado() {
         Pedido pedido = pedidoExistente(5L, "ENTREGADO");
 
@@ -365,7 +366,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-51")
     void cambiarEstado_pedidoCancelado_lanzaExcepcionYNoCambiaEstado() {
         Pedido pedido = pedidoExistente(5L, "CANCELADO");
 
@@ -376,7 +376,102 @@ class PedidoServiceTest {
         verify(pedidoRepository, never()).save(any());
     }
 
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"NUEVO, ENVIADO", "ENVIADO, ENTREGADO"})
+    void cambiarEstado_transicionValida_actualizaElEstado(String actual, String nuevo) {
+        pedidoExistente(5L, actual);
+        guardarDevuelveElPedido();
+
+        Pedido pedido = pedidoService.cambiarEstado(5L, nuevo);
+
+        assertThat(pedido.getEstado()).isEqualTo(nuevo);
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "NUEVO, NUEVO", "NUEVO, ENTREGADO",
+            "ENVIADO, NUEVO", "ENVIADO, ENVIADO",
+            "ENTREGADO, NUEVO", "ENTREGADO, ENVIADO", "ENTREGADO, ENTREGADO",
+            "CANCELADO, NUEVO", "CANCELADO, ENVIADO", "CANCELADO, ENTREGADO"
+    })
+    void cambiarEstado_transicionInvalida_lanzaTransicionInvalidaYNoGuarda(String actual, String nuevo) {
+        Pedido pedido = pedidoExistente(5L, actual);
+
+        assertThatThrownBy(() -> pedidoService.cambiarEstado(5L, nuevo))
+                .isInstanceOf(TransicionInvalidaException.class)
+                .hasMessage("No se puede cambiar el pedido PED-000005 de " + actual + " a " + nuevo + ".");
+
+        assertThat(pedido.getEstado()).isEqualTo(actual);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ENTREGADO", "CANCELADO"})
+    void cancelar_pedidoEnEstadoFinal_lanzaTransicionInvalidaYNoTocaElInventario(String estadoFinal) {
+        Pedido pedido = pedidoExistente(5L, estadoFinal);
+        Producto arroz = conPartida(pedido, 10L, 7, 3);
+
+        assertThatThrownBy(() -> pedidoService.cancelar(5L))
+                .isInstanceOf(TransicionInvalidaException.class);
+
+        // En particular, cancelar dos veces no regresa el stock dos veces
+        assertThat(arroz.getStock()).isEqualTo(7);
+        verify(productoRepository, never()).save(any());
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelar_pedidoEnviadoConVariasPartidas_regresaElStockDeCadaUna() {
+        Pedido pedido = pedidoExistente(5L, "ENVIADO");
+        Producto arroz = conPartida(pedido, 10L, 7, 3);
+        Producto frijol = conPartida(pedido, 11L, 0, 12);
+        guardarDevuelveElPedido();
+
+        Pedido cancelado = pedidoService.cancelar(5L);
+
+        assertThat(cancelado.getEstado()).isEqualTo("CANCELADO");
+        assertThat(arroz.getStock()).isEqualTo(10);
+        assertThat(frijol.getStock()).isEqualTo(12);
+        verify(productoRepository).save(arroz);
+        verify(productoRepository).save(frijol);
+    }
+
+    @Test
+    void cambiarEstado_aCancelado_regresaElStockComoCancelar() {
+        Pedido pedido = pedidoExistente(5L, "NUEVO");
+        Producto arroz = conPartida(pedido, 10L, 7, 3);
+        guardarDevuelveElPedido();
+
+        Pedido cancelado = pedidoService.cambiarEstado(5L, "CANCELADO");
+
+        assertThat(cancelado.getEstado()).isEqualTo("CANCELADO");
+        assertThat(arroz.getStock()).isEqualTo(10);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"FOO", "enviado"})
+    void cambiarEstado_estadoDesconocido_lanzaEstadoDesconocidoSinConsultarElPedido(String estado) {
+        assertThatThrownBy(() -> pedidoService.cambiarEstado(5L, estado))
+                .isInstanceOf(EstadoDesconocidoException.class)
+                .hasMessageContaining("CANCELADO, ENTREGADO, ENVIADO, NUEVO");
+
+        verify(pedidoRepository, never()).findById(any());
+        verify(pedidoRepository, never()).save(any());
+    }
+
     // ===== Auxiliares =====
+
+    /** Agrega al pedido una partida de {@code cantidad} piezas de un producto con {@code stock} actual. */
+    private Producto conPartida(Pedido pedido, Long productoId, int stock, int cantidad) {
+        Producto producto = nuevoProducto(productoId, 30.0, stock);
+        PedidoDetalle detalle = new PedidoDetalle();
+        detalle.setPedido(pedido);
+        detalle.setProducto(producto);
+        detalle.setCantidad(cantidad);
+        pedido.getDetalles().add(detalle);
+        return producto;
+    }
 
     private Cliente nuevoCliente(Long id, String tipo) {
         Cliente c = new Cliente();

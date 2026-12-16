@@ -33,8 +33,10 @@
     </div>
   </div>
 
+  <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
   <div class="btn-group">
-    <button class="btn btn-outline-warning" (click)="cambiarEstado('ENVIADO')">Marcar enviado</button>
-    <button class="btn btn-outline-success" (click)="cambiarEstado('ENTREGADO')">Marcar entregado</button>
+    <button class="btn btn-outline-warning" (click)="cambiarEstado('ENVIADO')" *ngIf="puedeCambiarA('ENVIADO')">Marcar enviado</button>
+    <button class="btn btn-outline-success" (click)="cambiarEstado('ENTREGADO')" *ngIf="puedeCambiarA('ENTREGADO')">Marcar entregado</button>
   </div>
 </div>

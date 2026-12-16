@@ -1,6 +1,8 @@
 package com.andina.sigeco.service;
 
 import com.andina.sigeco.dto.PedidoRequest;
+import com.andina.sigeco.exception.EstadoDesconocidoException;
+import com.andina.sigeco.exception.TransicionInvalidaException;
 import com.andina.sigeco.model.Cliente;
 import com.andina.sigeco.model.Pedido;
 import com.andina.sigeco.model.PedidoDetalle;
@@ -12,8 +14,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class PedidoService {
@@ -21,6 +26,15 @@ public class PedidoService {
     public static final double IVA = 0.16;
     public static final double DESCUENTO_MAYORISTA = 0.10;
     public static final double MONTO_MINIMO_DESCUENTO = 5000;
+
+    private static final String CANCELADO = "CANCELADO";
+
+    /** RN-05: estados a los que se puede pasar desde cada estado. ENTREGADO y CANCELADO son finales. */
+    private static final Map<String, Set<String>> TRANSICIONES = Map.of(
+            "NUEVO", Set.of("ENVIADO", CANCELADO),
+            "ENVIADO", Set.of("ENTREGADO", CANCELADO),
+            "ENTREGADO", Collections.emptySet(),
+            CANCELADO, Collections.emptySet());
 
     private final PedidoRepository pedidoRepository;
     private final ClienteRepository clienteRepository;
@@ -97,17 +111,42 @@ public class PedidoService {
         return guardado;
     }
 
+    @Transactional
     public Pedido cambiarEstado(Long id, String estado) {
+        // Map.of no acepta null en containsKey: se revisa antes
+        if (estado == null || !TRANSICIONES.containsKey(estado)) {
+            throw new EstadoDesconocidoException(estado, TRANSICIONES.keySet());
+        }
+        if (CANCELADO.equals(estado)) {
+            // Cancelar tambien regresa el inventario: no debe hacerse por fuera de cancelar()
+            return cancelar(id);
+        }
         Pedido pedido = obtener(id);
+        validarTransicion(pedido, estado);
         pedido.setEstado(estado);
         return pedidoRepository.save(pedido);
     }
 
+    @Transactional
     public Pedido cancelar(Long id) {
         Pedido pedido = obtener(id);
-        pedido.setEstado("CANCELADO");
-        // TODO regresar inventario??
+        validarTransicion(pedido, CANCELADO);
+        // RN-04: al cancelar se regresa al inventario lo que se habia descontado
+        for (PedidoDetalle detalle : pedido.getDetalles()) {
+            Producto producto = detalle.getProducto();
+            producto.setStock(producto.getStock() + detalle.getCantidad());
+            productoRepository.save(producto);
+        }
+        pedido.setEstado(CANCELADO);
         return pedidoRepository.save(pedido);
+    }
+
+    /** RN-05: solo se permiten las transiciones de {@link #TRANSICIONES}. */
+    private void validarTransicion(Pedido pedido, String nuevoEstado) {
+        Set<String> permitidos = TRANSICIONES.getOrDefault(pedido.getEstado(), Collections.emptySet());
+        if (!permitidos.contains(nuevoEstado)) {
+            throw new TransicionInvalidaException(pedido.getFolio(), pedido.getEstado(), nuevoEstado);
+        }
     }
 
     private String generarFolio() {
