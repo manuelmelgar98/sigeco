@@ -1,3 +1,6 @@
 .idea/
 .vscode/
 *.log
+
+# Variables de entorno locales (SIG-24)
+.env
