@@ -33,6 +33,7 @@ Mi trabajo consiste en operar como desarrollador full stack de un equipo con Scr
 | SIG-7 | Bug | Descuento de mayorista calculado sobre el total con IVA: ahora sobre el subtotal, con el IVA después | ✅ Listo | [#8](https://github.com/manuelmelgar98/sigeco/pull/8) |
 | SIG-9 | Bug | Cancelar no regresaba el inventario y no se respetaban los estados: stock restituido, RN-05 con 409/400 y botones según el estado | ✅ Listo | [#9](https://github.com/manuelmelgar98/sigeco/pull/9) |
 | SIG-10 | Bug | Se aceptaban pedidos con cantidad 0 o negativa (el stock subía), sin cliente o sin partidas: 400 con un mensaje por campo y formulario validado | ✅ Listo | [#10](https://github.com/manuelmelgar98/sigeco/pull/10) |
+| SIG-8 | Bug | Se vendía más de lo que había en existencia (stock negativo): RN-04 valida todas las partidas antes de descontar, 409 con el producto que falla y 400 si el producto no existe | ✅ Listo | [#11](https://github.com/manuelmelgar98/sigeco/pull/11) |
 
 **Backlog completo:** 13 bugs, 7 funcionalidades y 11 tareas de modernización. Las reglas de negocio de referencia están en [`docs/REGLAS_NEGOCIO.md`](docs/REGLAS_NEGOCIO.md).
 

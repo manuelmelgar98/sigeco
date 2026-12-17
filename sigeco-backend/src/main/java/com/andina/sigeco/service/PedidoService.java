@@ -2,6 +2,7 @@ package com.andina.sigeco.service;
 
 import com.andina.sigeco.dto.PedidoRequest;
 import com.andina.sigeco.exception.EstadoDesconocidoException;
+import com.andina.sigeco.exception.ExistenciaInsuficienteException;
 import com.andina.sigeco.exception.PedidoInvalidoException;
 import com.andina.sigeco.exception.TransicionInvalidaException;
 import com.andina.sigeco.model.Cliente;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,11 +74,13 @@ public class PedidoService {
         pedido.setEstado("NUEVO");
         pedido.setFolio(generarFolio());
 
+        // RN-04: se revisan todas las partidas antes de descontar cualquiera
+        Map<Long, Producto> productos = validarExistencia(request.getItems());
+
         double subtotal = 0;
         for (PedidoRequest.ItemRequest item : request.getItems()) {
-            Producto producto = productoRepository.findById(item.getProductoId()).get();
+            Producto producto = productos.get(item.getProductoId());
 
-            // FIXME: validar stock (mcastro 2021)
             producto.setStock(producto.getStock() - item.getCantidad());
             productoRepository.save(producto);
 
@@ -162,6 +166,32 @@ public class PedidoService {
                 throw new PedidoInvalidoException("La cantidad debe ser al menos 1.");
             }
         }
+    }
+
+    /**
+     * RN-04 (SIG-8): todos los productos existen y hay existencia para lo que se pide. Si un producto viene
+     * en varias partidas, se compara la suma. Devuelve los productos por id para no volver a buscarlos.
+     */
+    private Map<Long, Producto> validarExistencia(List<PedidoRequest.ItemRequest> items) {
+        Map<Long, Producto> productos = new LinkedHashMap<>();
+        Map<Long, Integer> solicitado = new LinkedHashMap<>();
+        for (PedidoRequest.ItemRequest item : items) {
+            Long id = item.getProductoId();
+            if (!productos.containsKey(id)) {
+                Producto producto = productoRepository.findById(id)
+                        .orElseThrow(() -> new PedidoInvalidoException("El producto " + id + " no existe."));
+                productos.put(id, producto);
+            }
+            solicitado.merge(id, item.getCantidad(), Integer::sum);
+        }
+        for (Map.Entry<Long, Integer> entrada : solicitado.entrySet()) {
+            Producto producto = productos.get(entrada.getKey());
+            int disponible = producto.getStock() == null ? 0 : producto.getStock();
+            if (entrada.getValue() > disponible) {
+                throw new ExistenciaInsuficienteException(producto, entrada.getValue(), disponible);
+            }
+        }
+        return productos;
     }
 
     /** RN-05: solo se permiten las transiciones de {@link #TRANSICIONES}. */

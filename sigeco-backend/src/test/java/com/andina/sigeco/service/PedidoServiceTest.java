@@ -2,6 +2,7 @@ package com.andina.sigeco.service;
 
 import com.andina.sigeco.dto.PedidoRequest;
 import com.andina.sigeco.exception.EstadoDesconocidoException;
+import com.andina.sigeco.exception.ExistenciaInsuficienteException;
 import com.andina.sigeco.exception.PedidoInvalidoException;
 import com.andina.sigeco.exception.TransicionInvalidaException;
 import com.andina.sigeco.model.Cliente;
@@ -337,7 +338,6 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-8")
     void crear_cantidadMayorAlStock_lanzaExcepcionYNoCambiaStock() {
         lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
         Producto arroz = nuevoProducto(10L, 30.0, 2);
@@ -345,9 +345,76 @@ class PedidoServiceTest {
 
         // RN-04: no se vende mas de lo que hay en existencia
         assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, 5))))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(ExistenciaInsuficienteException.class)
+                .hasMessage("No hay existencia suficiente de Producto 10: se pidieron 5 y hay 2.");
 
         assertThat(arroz.getStock()).isEqualTo(2);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_cantidadIgualAlStock_seVendeYQuedaEnCero() {
+        when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto papel = nuevoProducto(12L, 89.0, 8);
+        papel.setCodigo("PAP-001");
+        when(productoRepository.findById(12L)).thenReturn(Optional.of(papel));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Pedido pedido = pedidoService.crear(request(1L, item(12L, 8)));
+
+        assertThat(papel.getStock()).isZero();
+        assertThat(pedido.getDetalles()).hasSize(1);
+        verify(productoRepository).save(papel);
+    }
+
+    @Test
+    void crear_segundaPartidaSinExistencia_noDescuentaNingunaPartida() {
+        lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto arroz = nuevoProducto(10L, 30.0, 100);
+        Producto papel = nuevoProducto(12L, 89.0, 8);
+        papel.setCodigo("PAP-001");
+        papel.setNombre("Papel higiénico 12 rollos");
+        when(productoRepository.findById(10L)).thenReturn(Optional.of(arroz));
+        when(productoRepository.findById(12L)).thenReturn(Optional.of(papel));
+
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, 3), item(12L, 20))))
+                .isInstanceOf(ExistenciaInsuficienteException.class)
+                .hasMessage("No hay existencia suficiente de PAP-001 Papel higiénico 12 rollos: se pidieron 20 y hay 8.");
+
+        assertThat(arroz.getStock()).isEqualTo(100);
+        assertThat(papel.getStock()).isEqualTo(8);
+        verify(productoRepository, never()).save(any());
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_mismoProductoEnVariasPartidas_comparaLaSumaContraElStock() {
+        lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto papel = nuevoProducto(12L, 89.0, 8);
+        when(productoRepository.findById(12L)).thenReturn(Optional.of(papel));
+
+        // 5 + 5 = 10 > 8, aunque cada partida por separado sí cabe
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(12L, 5), item(12L, 5))))
+                .isInstanceOf(ExistenciaInsuficienteException.class)
+                .hasMessageContaining("se pidieron 10 y hay 8");
+
+        assertThat(papel.getStock()).isEqualTo(8);
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_productoInexistente_lanzaPedidoInvalidoYNoDescuentaNada() {
+        lenient().when(clienteRepository.findById(1L)).thenReturn(Optional.of(nuevoCliente(1L, "MENUDEO")));
+        Producto arroz = nuevoProducto(10L, 30.0, 100);
+        when(productoRepository.findById(10L)).thenReturn(Optional.of(arroz));
+        when(productoRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> pedidoService.crear(request(1L, item(10L, 3), item(999L, 1))))
+                .isInstanceOf(PedidoInvalidoException.class)
+                .hasMessage("El producto 999 no existe.");
+
+        assertThat(arroz.getStock()).isEqualTo(100);
+        verify(productoRepository, never()).save(any());
         verify(pedidoRepository, never()).save(any());
     }
 
