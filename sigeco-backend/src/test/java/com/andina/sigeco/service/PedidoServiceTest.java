@@ -189,7 +189,7 @@ class PedidoServiceTest {
     }
 
     @Test
-    @Disabled("Ver SIG-14")
+    @Disabled("Ver SIG-25")
     void crear_montosRedondeadosADosDecimales() {
         cliente(1L, "MENUDEO");
         producto(10L, 19.99, 50);
