@@ -11,7 +11,12 @@ export class ClienteService {
 
   constructor(private http: HttpClient) { }
 
-  listar(pagina: number, tamanio: number): Observable<Pagina<Cliente>> {
+  /**
+   * SIG-11: la pantalla cuenta las páginas desde 1 y la API desde 0 (Spring Data).
+   * Esta es la única conversión: recibe la página como la ve el usuario (1, 2, 3…).
+   */
+  listar(paginaVisible: number, tamanio: number): Observable<Pagina<Cliente>> {
+    const pagina = paginaVisible - 1;
     return this.http.get<Pagina<Cliente>>(this.url + '?pagina=' + pagina + '&tamanio=' + tamanio);
   }
 

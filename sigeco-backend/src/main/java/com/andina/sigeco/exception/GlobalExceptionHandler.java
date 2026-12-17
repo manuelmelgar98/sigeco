@@ -29,6 +29,11 @@ public class GlobalExceptionHandler {
         return respuesta(e.getMessage(), HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(ParametroInvalidoException.class)
+    public ResponseEntity<Map<String, Object>> manejarParametroInvalido(ParametroInvalidoException e) {
+        return respuesta(e.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler(PedidoInvalidoException.class)
     public ResponseEntity<Map<String, Object>> manejarPedidoInvalido(PedidoInvalidoException e) {
         return respuesta(e.getMessage(), HttpStatus.BAD_REQUEST);
