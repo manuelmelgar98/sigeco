@@ -33,14 +33,20 @@ export class ClientesListComponent implements OnInit {
     });
   }
 
+  /** Mientras hay texto de búsqueda se muestran los resultados sin paginar (SIG-11). */
+  get buscando(): boolean {
+    return this.termino.trim() !== '';
+  }
+
   buscar() {
-    if (this.termino == '') {
+    // Al buscar o al borrar la búsqueda, la paginación vuelve a la página 1
+    this.paginaActual = 1;
+    if (!this.buscando) {
       this.cargar();
       return;
     }
     this.clienteService.buscar(this.termino).subscribe(resp => {
       this.clientes = resp;
-      this.totalPaginas = 1;
     });
   }
 
